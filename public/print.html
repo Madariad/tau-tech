@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Печатная форма — АИС «Академическая нагрузка»</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/print.css">
+</head>
+<body class="print-page">
+  <div id="print-root">Загрузка ведомости...</div>
+  <script type="module">
+    import { api } from '/js/api.js';
+    import { t, setLang, statusLabel } from '/js/i18n.js';
+
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id') || 'summary';
+    const variant = params.get('variant') || '';
+    const teacher = params.get('teacher') || '';
+    const compare = params.get('compare') || '';
+    const lang = params.get('lang') || localStorage.getItem('ais_lang') || 'ru';
+    setLang(lang);
+
+    async function render() {
+      const qs = new URLSearchParams();
+      if (variant) qs.set('variant', variant);
+      if (teacher) qs.set('teacher', teacher);
+      if (compare) qs.set('compare', compare);
+
+      try {
+        const data = await api.get(`/api/reports/${encodeURIComponent(id)}?${qs.toString()}`);
+        const root = document.getElementById('print-root');
+        const v = data.meta?.variant || {};
+        const today = new Date().toLocaleDateString(lang === 'kk' ? 'kk-KZ' : 'ru-RU');
+
+        let subInfo = '';
+        if (id === 'individual' && data.meta?.teacher) {
+          const tc = data.meta.teacher;
+          const n = data.meta.normInfo || {};
+          subInfo = `<div class="print-submeta">
+            <span><strong>Преподаватель:</strong> ${esc(tc.full_name)}</span>
+            <span><strong>Должность:</strong> ${esc(tc.position)}</span>
+            <span><strong>Степень / Звание:</strong> ${esc([tc.degree, tc.title].filter(Boolean).join(' / ') || '—')}</span>
+            <span><strong>Ставка / Норма:</strong> ${n.effectiveRate || tc.rate} / ${n.norm || 680} ч</span>
+          </div>`;
+        }
+
+        const ths = (data.columns || []).map((c) => `<th class="${c.align === 'right' ? 'num' : ''}">${esc(c.label)}</th>`).join('');
+        const trs = (data.rows || []).map((r) => {
+          const tds = (data.columns || []).map((c) => {
+            const val = r[c.key] ?? '';
+            return `<td class="${c.align === 'right' ? 'num' : ''}">${esc(formatCell(val))}</td>`;
+          }).join('');
+          return `<tr>${tds}</tr>`;
+        }).join('');
+
+        let totRow = '';
+        if (data.totals && Object.keys(data.totals).length > 0) {
+          const tds = (data.columns || []).map((c) => {
+            const val = data.totals[c.key] ?? '';
+            return `<td class="${c.align === 'right' ? 'num' : ''}"><strong>${esc(formatCell(val))}</strong></td>`;
+          }).join('');
+          totRow = `<tfoot><tr class="total-row">${tds}</tr></tfoot>`;
+        }
+
+        root.innerHTML = `
+          <div class="print-actions no-print">
+            <button class="btn btn-primary" onclick="window.print()">Печать / Сохранить как PDF</button>
+            <button class="btn btn-secondary" onclick="window.close()">Закрыть</button>
+          </div>
+          <header class="print-header">
+            <div class="print-uni">Университет «Тұран-Астана» · Кафедра информационных технологий</div>
+            <h1>${esc(t(data.report?.titleKey || id))}</h1>
+            <div class="print-meta">
+              <span>Вариант: <strong>${esc(v.name || '—')} (v${v.version || 1})</strong></span>
+              <span>Статус: <strong>${esc(statusLabel(v.status || 'draft'))}</strong></span>
+              <span>Дата: <strong>${today}</strong></span>
+            </div>
+            ${subInfo}
+          </header>
+          <table class="ledger-table print-table">
+            <thead><tr>${ths}</tr></thead>
+            <tbody>${trs}</tbody>
+            ${totRow}
+          </table>
+          <footer class="print-footer">
+            <div class="signatures">
+              <div>Заведующий кафедрой ______________________</div>
+              <div>Декан факультета ______________________</div>
+            </div>
+            <div class="print-stamp-note">Сформировано АИС «Академическая нагрузка» · ${today}</div>
+          </footer>
+        `;
+        if (params.get('autoprint') === '1') {
+          setTimeout(() => window.print(), 300);
+        }
+      } catch (err) {
+        document.getElementById('print-root').innerHTML = `<p class="text-accent">${esc(err.message)}</p>`;
+      }
+    }
+
+    function formatCell(v) {
+      if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',');
+      return String(v);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    render();
+  </script>
+</body>
+</html>

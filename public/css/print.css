@@ -1,0 +1,85 @@
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+.print-page {
+  background: #fff;
+  color: #111;
+  padding: 20px;
+}
+
+.print-actions {
+  margin-bottom: 16px;
+  display: flex;
+  gap: 10px;
+}
+
+.print-header {
+  border-bottom: 2px solid #111;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.print-uni {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #444;
+  margin-bottom: 4px;
+}
+
+.print-header h1 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.print-meta, .print-submeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.print-table {
+  font-size: 11px;
+}
+
+.print-table thead th {
+  position: static;
+  background: #fff;
+  font-size: 10px;
+  padding: 6px;
+}
+
+.print-table tbody td {
+  padding: 5px 6px;
+}
+
+.print-footer {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid #111;
+  font-size: 12px;
+}
+
+.signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.print-stamp-note {
+  font-size: 10px;
+  color: #555;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    padding: 0;
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ais-academic-load",
+  "version": "1.0.0",
+  "description": "АИС «Академическая нагрузка» — автоматизированная информационная система распределения академической нагрузки кафедры",
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --max-old-space-size=256 --max-semi-space-size=4 server/index.js",
+    "seed": "node --max-old-space-size=256 --max-semi-space-size=4 scripts/seed.js",
+    "test": "node --test --test-isolation=none --max-old-space-size=256 --max-semi-space-size=4 tests/norms.test.js tests/engine.test.js tests/import.test.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
