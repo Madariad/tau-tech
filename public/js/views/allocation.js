@@ -424,7 +424,7 @@ export async function renderAllocation(ctx) {
             renderDossier(dossierEl);
           },
         },
-        h('td', null, h('span', null, u.group_code || '—'), u.is_section ? h('span', { class: 'marker', style: { marginLeft: '6px' } }, `${u.students} ч.`) : null),
+        h('td', { style: { whiteSpace: 'nowrap' } }, h('span', null, u.group_code || '—'), u.is_section ? h('span', { class: 'marker', style: { marginLeft: '6px' } }, `${u.students} ч.`) : null),
         h('td', { class: 'mono' }, `${u.semester}/${u.lang}`),
         h('td', null, KIND_LABELS[u.kind] || u.kind),
         h('td', { class: 'num' }, fmtHours(u.hours)),
