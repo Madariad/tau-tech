@@ -100,7 +100,9 @@ const DICT = {
       APPROVAL_NEEDED: () => 'Требуется согласование по матрице компетенций',
       SEMESTER_IMBALANCE: (p) => `Дисбаланс по семестрам (${p.share}% в одном семестре)`,
       OVERLOAD: (p) => `Превышение нагрузки: ${p.teacher} (${p.total} ч при максимуме ${p.max} ч, +${p.over} ч)`,
-      UNDERLOAD: (p) => `Недобор нагрузки: ${p.teacher} (${p.total} ч при минимуме ${p.min} ч, -${p.short} ч)`,
+      UNDERLOAD: (p) => ('teacher' in (p || {})
+        ? `Недобор нагрузки: ${p.teacher} (${p.total} ч при минимуме ${p.min} ч, -${p.short} ч)`
+        : `Приоритет добора до минимальной нормы (недоставало ${p?.left ?? 0} ч)`),
       NO_QUAL: (p) => `Нарушение квалификации: ${p.teacher} — ${p.discipline} (${p.reasonCode})`,
       LANG_MISMATCH: (p) => `Несоответствие языка: ${p.teacher} — ${p.discipline} (${p.lang})`,
       MULTI_TEACHER: (p) => `Неделимая секция ${p.unitKey} назначена нескольким преподавателям (${p.count})`,
@@ -122,6 +124,76 @@ const DICT = {
       LOCKED_PRESERVED: () => 'Закреплено вручную и защищено от перераспределения',
       MANUAL_ASSIGN: () => 'Назначено вручную',
       MANUAL_UNASSIGN: () => 'Снято вручную',
+    },
+    changeActions: {
+      assign: 'Назначение',
+      unassign: 'Снятие назначения',
+      lock: 'Закрепление',
+      unlock: 'Снятие закрепления',
+      allocate: 'Автораспределение',
+      transition: 'Смена статуса',
+      undo: 'Отмена изменения',
+    },
+    changeStates: {
+      applied: 'Применено',
+      pending: 'Ожидает утверждения',
+      rejected: 'Отклонено',
+      undone: 'Отменено',
+    },
+    auditActions: {
+      allocate: 'Автораспределение',
+      import_teachers: 'Импорт ППС',
+      import_load: 'Импорт нагрузки',
+      import_etalon: 'Импорт эталона',
+      backup: 'Резервная копия',
+      propose_assign: 'Предложение назначения',
+      propose_unassign: 'Предложение снятия',
+      assign: 'Назначение',
+      unassign: 'Снятие назначения',
+      lock: 'Закрепление',
+      unlock: 'Снятие закрепления',
+      undo: 'Отмена изменения',
+      approve_change: 'Утверждение изменения',
+      reject_change: 'Отклонение изменения',
+      login: 'Вход в систему',
+      logout: 'Выход из системы',
+      update_competence: 'Изменение компетенции',
+      update_discipline: 'Изменение дисциплины',
+      remark_remark: 'Замечание по нагрузке',
+      remark_agree: 'Согласование нагрузки ППС',
+      update_settings: 'Изменение настроек',
+      create_teacher: 'Добавление ППС',
+      update_teacher: 'Обновление ППС',
+      deactivate_teacher: 'Удаление/деактивация ППС',
+      create_user: 'Создание пользователя',
+      update_user: 'Обновление пользователя',
+      create_variant: 'Создание варианта',
+      new_version: 'Новая версия варианта',
+      transition_submit: 'Передача на согласование',
+      transition_return: 'Возврат на доработку',
+      transition_agree: 'Согласование деканатом',
+      transition_approve: 'Утверждение варианта',
+      transition_new_version: 'Новая версия варианта',
+      create_year: 'Создание учебного года',
+    },
+    entities: {
+      users: 'Пользователи',
+      variants: 'Варианты',
+      imports: 'Импорт',
+      system: 'Система',
+      change_log: 'Журнал изменений',
+      assignments: 'Назначения',
+      competence: 'Матрица компетенций',
+      disciplines: 'Дисциплины',
+      settings: 'Настройки',
+      teachers: 'ППС',
+      years: 'Учебные годы',
+    },
+    importFormats: {
+      department: 'Кафедральная ведомость',
+      template: 'Шаблон',
+      teachers: 'Индивидуальная нагрузка ППС',
+      etalon: 'Эталон (с ФИО)',
     },
   },
   kk: {
@@ -225,7 +297,9 @@ const DICT = {
       APPROVAL_NEEDED: () => 'Құзыреттер матрицасы бойынша келісуді қажет етеді',
       SEMESTER_IMBALANCE: (p) => `Семестрлер теңгерімсіздігі (бір семестрде ${p.share}%)`,
       OVERLOAD: (p) => `Жүктеменің артуы: ${p.teacher} (${p.total} сағ., макс. ${p.max} сағ., +${p.over} сағ.)`,
-      UNDERLOAD: (p) => `Жүктеменің жетіспеуі: ${p.teacher} (${p.total} сағ., мин. ${p.min} сағ., -${p.short} сағ.)`,
+      UNDERLOAD: (p) => ('teacher' in (p || {})
+        ? `Жүктеменің жетіспеуі: ${p.teacher} (${p.total} сағ., мин. ${p.min} сағ., -${p.short} сағ.)`
+        : `Ең төменгі нормаға дейін толтыру (жетіспегені ${p?.left ?? 0} сағ.)`),
       NO_QUAL: (p) => `Біліктілік бұзылуы: ${p.teacher} — ${p.discipline} (${p.reasonCode})`,
       LANG_MISMATCH: (p) => `Тіл сәйкессіздігі: ${p.teacher} — ${p.discipline} (${p.lang})`,
       MULTI_TEACHER: (p) => `Бөлінбейтін ${p.unitKey} секциясы бірнеше оқытушыға тағайындалған (${p.count})`,
@@ -248,11 +322,91 @@ const DICT = {
       MANUAL_ASSIGN: () => 'Қолмен тағайындалды',
       MANUAL_UNASSIGN: () => 'Қолмен алынды',
     },
+    changeActions: {
+      assign: 'Тағайындау',
+      unassign: 'Тағайындауды алу',
+      lock: 'Бекіту',
+      unlock: 'Бекітуді алу',
+      allocate: 'Автоматты бөлу',
+      transition: 'Мәртебені өзгерту',
+      undo: 'Өзгерісті болдырмау',
+    },
+    changeStates: {
+      applied: 'Қолданылды',
+      pending: 'Бекітуді күтуде',
+      rejected: 'Қабылданбады',
+      undone: 'Болдырылмады',
+    },
+    auditActions: {
+      allocate: 'Автоматты бөлу',
+      import_teachers: 'ПОҚ импорты',
+      import_load: 'Жүктеме импорты',
+      import_etalon: 'Эталон импорты',
+      backup: 'Резервтік көшірме',
+      propose_assign: 'Тағайындау ұсынысы',
+      propose_unassign: 'Алу ұсынысы',
+      assign: 'Тағайындау',
+      unassign: 'Тағайындауды алу',
+      lock: 'Бекіту',
+      unlock: 'Бекітуді алу',
+      undo: 'Өзгерісті болдырмау',
+      approve_change: 'Өзгерісті бекіту',
+      reject_change: 'Өзгерісті қабылдамау',
+      login: 'Жүйеге кіру',
+      logout: 'Жүйеден шығу',
+      update_competence: 'Құзыретті өзгерту',
+      update_discipline: 'Пәнді өзгерту',
+      remark_remark: 'Жүктеме бойынша ескерту',
+      remark_agree: 'ПОҚ жүктемесін келісу',
+      update_settings: 'Баптауларды өзгерту',
+      create_teacher: 'ПОҚ қосу',
+      update_teacher: 'ПОҚ жаңарту',
+      deactivate_teacher: 'ПОҚ өшіру',
+      create_user: 'Пайдаланушы құру',
+      update_user: 'Пайдаланушыны жаңарту',
+      create_variant: 'Нұсқа құру',
+      new_version: 'Нұсқаның жаңа нұсқасы',
+      transition_submit: 'Келісуге жіберу',
+      transition_return: 'Пысықтауға қайтару',
+      transition_agree: 'Деканат келісуі',
+      transition_approve: 'Нұсқаны бекіту',
+      transition_new_version: 'Нұсқаның жаңа нұсқасы',
+      create_year: 'Оқу жылын құру',
+    },
+    entities: {
+      users: 'Пайдаланушылар',
+      variants: 'Нұсқалар',
+      imports: 'Импорт',
+      system: 'Жүйе',
+      change_log: 'Өзгерістер журналы',
+      assignments: 'Тағайындаулар',
+      competence: 'Құзыреттер матрицасы',
+      disciplines: 'Пәндер',
+      settings: 'Баптаулар',
+      teachers: 'ПОҚ',
+      years: 'Оқу жылдары',
+    },
+    importFormats: {
+      department: 'Кафедра ведомосі',
+      template: 'Үлгі',
+      teachers: 'ПОҚ жеке жүктемесі',
+      etalon: 'Эталон (Аты-жөнімен)',
+    },
   },
 };
 
 let currentLang = localStorage.getItem('ais_lang') || 'ru';
 if (!DICT[currentLang]) currentLang = 'ru';
+
+function hasKey(lang, key) {
+  const parts = String(key).split('.');
+  let cur = DICT[lang];
+  for (const p of parts) {
+    if (cur && typeof cur === 'object' && p in cur) cur = cur[p];
+    else return false;
+  }
+  return cur !== null && cur !== undefined;
+}
 
 export function getLang() {
   return currentLang;
@@ -287,9 +441,32 @@ export function t(key, params = {}) {
   return key;
 }
 
+export function tMap(group, code) {
+  const c = code == null ? '' : String(code);
+  if (!c) return '—';
+  const full = `${group}.${c}`;
+  if (hasKey(currentLang, full) || hasKey('ru', full)) return t(full);
+  return c;
+}
+
 export function tCode(code, params = {}) {
   const fn = DICT[currentLang]?.codes?.[code] || DICT.ru.codes[code];
-  if (typeof fn === 'function') return fn(params || {});
+  if (typeof fn === 'function') {
+    const nextParams = { ...(params || {}) };
+    if (nextParams.status != null && (hasKey(currentLang, `compStatus.${nextParams.status}`) || hasKey('ru', `compStatus.${nextParams.status}`))) {
+      nextParams.status = t(`compStatus.${nextParams.status}`);
+    }
+    if (nextParams.level != null && (hasKey(currentLang, `levels.${nextParams.level}`) || hasKey('ru', `levels.${nextParams.level}`))) {
+      nextParams.level = t(`levels.${nextParams.level}`);
+    }
+    if (nextParams.kind != null && (hasKey(currentLang, `kinds.${nextParams.kind}`) || hasKey('ru', `kinds.${nextParams.kind}`))) {
+      nextParams.kind = t(`kinds.${nextParams.kind}`);
+    }
+    if (nextParams.reasonCode != null) {
+      nextParams.reasonCode = tCode(nextParams.reasonCode);
+    }
+    return fn(nextParams);
+  }
   return code;
 }
 

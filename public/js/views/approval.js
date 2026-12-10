@@ -84,7 +84,7 @@ export async function renderApproval(ctx) {
         columns: [
           { key: 'at', label: 'Дата', render: (r) => fmtDate(r.at) },
           { key: 'user_name', label: 'Автор' },
-          { key: 'unit_key', label: 'Единица' },
+          { key: 'unit_key', label: 'Единица', render: (r) => r.unit_label || r.unit_key },
           {
             key: 'after',
             label: 'Предлагаемый преподаватель',

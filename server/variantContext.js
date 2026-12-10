@@ -372,6 +372,15 @@ function runAndPersistAllocation({ variantId, onlyUnlocked = true, userId = null
   });
 }
 
+function formatUnitLabel(unitKey, unitMap) {
+  if (unitKey === 'ALL') return 'Вся нагрузка варианта';
+  if (unitKey === 'STATUS') return 'Статус варианта';
+  const u = unitMap?.get(unitKey);
+  if (!u) return unitKey;
+  const kind = u.part === 'L' ? 'Лекция' : u.kind === 'practice' ? 'Практ.' : u.kind === 'lab' ? 'Лаб.' : 'Прочее';
+  return `${u.discipline_name} · ${u.group_code || 'без группы'} · ${kind} · ${u.semester} сем.`;
+}
+
 function getVariantControls(variantId) {
   const base = loadVariantBase(variantId);
   const units = buildStoredUnits(base);
@@ -389,6 +398,7 @@ module.exports = {
   EDITABLE_STATUSES,
   loadVariantBase,
   buildStoredUnits,
+  formatUnitLabel,
   computeTeacherLoadsFromUnits,
   runAndPersistAllocation,
   getVariantControls,

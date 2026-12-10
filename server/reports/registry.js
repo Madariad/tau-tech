@@ -7,6 +7,7 @@ const { HOUR_FIELDS } = require('../import/xlsxUtil');
 const {
   loadVariantBase,
   buildStoredUnits,
+  formatUnitLabel,
   computeTeacherLoadsFromUnits,
   safeJsonParse,
 } = require('../variantContext');
@@ -29,22 +30,89 @@ const KIND_LABELS_RU = {
   h_commission: 'Участие в ГЭК, АК',
 };
 
+const CHANGE_ACTIONS_RU = {
+  assign: 'Назначение',
+  unassign: 'Снятие назначения',
+  lock: 'Закрепление',
+  unlock: 'Снятие закрепления',
+  allocate: 'Автораспределение',
+  transition: 'Смена статуса',
+  undo: 'Отмена изменения',
+};
+
+const CHANGE_STATES_RU = {
+  applied: 'Применено',
+  pending: 'Ожидает утверждения',
+  rejected: 'Отклонено',
+  undone: 'Отменено',
+};
+
+const STATUS_RU = {
+  draft: 'Черновик',
+  imported: 'Данные импортированы',
+  allocating: 'Выполняется распределение',
+  conflicts: 'Устранение конфликтов',
+  submitted: 'Передано на согласование',
+  returned: 'Возвращено на доработку',
+  agreed: 'Согласовано',
+  approved: 'Утверждено',
+  archived: 'Архивная версия',
+};
+
+const REASON_RU = {
+  PROFILE_MATCH: 'Профиль/матрица компетенций',
+  HAS_DEGREE: 'Учёная степень',
+  HAS_TITLE: 'Учёное звание',
+  EXPERIENCE: 'Опыт преподавания',
+  LANG_OK: 'Владеет языком обучения',
+  WITHIN_NORM: 'В пределах нормы',
+  WITHIN_MAX: 'В пределах максимума',
+  LOCKED_PRESERVED: 'Закреплено вручную',
+  MANUAL_ASSIGN: 'Назначено вручную',
+  MANUAL_UNASSIGN: 'Снято вручную',
+  GENERIC_UNIT: 'Общекафедральная нагрузка',
+  DEGREE_UNKNOWN: 'Степень не заполнена',
+  APPROVAL_NEEDED: 'Требуется согласование по матрице',
+  SEMESTER_IMBALANCE: 'Дисбаланс семестров',
+  NO_COMPETENCE: 'Нет компетенции в матрице',
+  FORBIDDEN: 'Запрещено матрицей',
+  LANG: 'Несоответствие языка',
+  LEVEL: 'Уровень ОП не разрешён',
+  KIND_NOT_ALLOWED: 'Вид занятия не разрешён',
+  LECTURE_RULE: 'Нет степени/звания для лекций',
+  MASTER_DEGREE: 'Нет степени для магистратуры/доктор.',
+  OVER_MAX: 'Превышение макс. нагрузки',
+  UNDERLOAD: 'Добор до минимальной нормы',
+  PINNED_OTHER: 'Закреплено за другим преподавателем',
+  UNAVAILABLE: 'Преподаватель недоступен в семестре',
+  INACTIVE: 'Преподаватель неактивен',
+};
+
+function fmtLocalDateTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fmtChangeValue(obj, teacherMap) {
+  if (!obj) return '—';
+  if ('teacher_id' in obj) {
+    return obj.teacher_id ? (teacherMap.get(Number(obj.teacher_id)) || `#${obj.teacher_id}`) : '— не назначен';
+  }
+  if (obj.status) return STATUS_RU[obj.status] || obj.status;
+  if ('pctAssigned' in obj) {
+    return `Распределено ${obj.pctAssigned}% (назначено ${obj.assignedUnits} ед., не распределено ${obj.unassignedUnits} ед.)`;
+  }
+  if ('locked' in obj) return obj.locked ? 'Закреплено' : 'Не закреплено';
+  return '—';
+}
+
 function fmtReasonSummary(reasonsSummary = []) {
   if (!Array.isArray(reasonsSummary) || reasonsSummary.length === 0) return 'Нет данных';
-  const map = {
-    NO_COMPETENCE: 'Нет компетенции в матрице',
-    FORBIDDEN: 'Запрещено матрицей',
-    LANG: 'Несоответствие языка',
-    LEVEL: 'Уровень ОП не разрешён',
-    KIND_NOT_ALLOWED: 'Вид занятия не разрешён',
-    LECTURE_RULE: 'Нет степени/звания для лекций',
-    MASTER_DEGREE: 'Нет степени для магистратуры/доктор.',
-    OVER_MAX: 'Превышение макс. нагрузки',
-    UNAVAILABLE: 'Преподаватель недоступен в семестре',
-    INACTIVE: 'Преподаватель неактивен',
-  };
   return reasonsSummary
-    .map((r) => `${map[r.code] || r.code} (${r.count} преп.${r.examples?.length ? ': ' + r.examples.join(', ') : ''})`)
+    .map((r) => `${REASON_RU[r.code] || r.code} (${r.count} преп.${r.examples?.length ? ': ' + r.examples.join(', ') : ''})`)
     .join('; ');
 }
 
@@ -695,14 +763,14 @@ const REPORT_DEFS = [
           teacher: d.teacher_id ? (teacherMap.get(Number(d.teacher_id)) || `#${d.teacher_id}`) : 'Не распределено',
           score: d.score !== null && d.score !== undefined ? d.score : '—',
           basis: d.teacher_id
-            ? (d.reasons || []).map((r) => r.code).join(', ')
+            ? (d.reasons || []).map((r) => REASON_RU[r.code] || r.code).join(', ')
             : fmtReasonSummary(d.reasonsSummary || []),
         };
       });
 
       return {
         columns: [
-          { key: 'unit_key', label: 'Ключ' },
+          { key: 'unit_key', label: 'Код единицы' },
           { key: 'discipline', label: 'Дисциплина' },
           { key: 'group_code', label: 'Группа' },
           { key: 'hours', label: 'Часы', align: 'right' },
@@ -732,6 +800,7 @@ const REPORT_DEFS = [
       const variantId = Number(params.variant);
       const base = loadVariantBase(variantId);
       const teacherMap = new Map(base.teachers.map((t) => [Number(t.id), t.full_name]));
+      const unitMap = new Map(buildStoredUnits(base).map((u) => [u.unit_key, u]));
       const logs = q(
         `SELECT cl.*, u.name AS user_name
          FROM change_log cl LEFT JOIN users u ON u.id = cl.user_id
@@ -743,16 +812,14 @@ const REPORT_DEFS = [
       const rows = logs.map((l) => {
         const bef = safeJsonParse(l.before, null);
         const aft = safeJsonParse(l.after, null);
-        const befTxt = bef && 'teacher_id' in bef ? (bef.teacher_id ? teacherMap.get(Number(bef.teacher_id)) : '—') : (bef?.status || '—');
-        const aftTxt = aft && 'teacher_id' in aft ? (aft.teacher_id ? teacherMap.get(Number(aft.teacher_id)) : '—') : (aft?.status || JSON.stringify(aft || '—'));
         return {
-          at: l.at.slice(0, 19).replace('T', ' '),
+          at: fmtLocalDateTime(l.at),
           user_name: l.user_name || 'Система',
-          action: l.action,
-          unit_key: l.unit_key,
-          before_val: befTxt,
-          after_val: aftTxt,
-          state: l.state,
+          action: CHANGE_ACTIONS_RU[l.action] || l.action,
+          unit_key: formatUnitLabel(l.unit_key, unitMap),
+          before_val: fmtChangeValue(bef, teacherMap),
+          after_val: fmtChangeValue(aft, teacherMap),
+          state: CHANGE_STATES_RU[l.state] || l.state,
           comment: l.comment || '',
         };
       });

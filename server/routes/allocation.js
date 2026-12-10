@@ -11,6 +11,7 @@ const {
   EDITABLE_STATUSES,
   loadVariantBase,
   buildStoredUnits,
+  formatUnitLabel,
   computeTeacherLoadsFromUnits,
   runAndPersistAllocation,
   safeJsonParse,
@@ -434,17 +435,23 @@ router.post('/variants/:id/undo', authMiddleware, requireRole('head', 'admin'), 
 });
 
 router.get('/variants/:id/changes', authMiddleware, (req, res) => {
+  const id = Number(req.params.id);
+  let unitMap = new Map();
+  try {
+    unitMap = new Map(buildStoredUnits(loadVariantBase(id)).map((u) => [u.unit_key, u]));
+  } catch (_) {}
   const rows = q(
     `SELECT cl.*, u.name AS user_name, u.role AS user_role
      FROM change_log cl
      LEFT JOIN users u ON u.id = cl.user_id
      WHERE cl.variant_id = ?
      ORDER BY cl.id DESC`,
-    [Number(req.params.id)]
+    [id]
   ).all();
   res.json({
     changes: rows.map((r) => ({
       ...r,
+      unit_label: formatUnitLabel(r.unit_key, unitMap),
       before: safeJsonParse(r.before, null),
       after: safeJsonParse(r.after, null),
     })),

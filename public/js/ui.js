@@ -44,7 +44,10 @@ export function fmtHours(val) {
 
 export function fmtDate(iso) {
   if (!iso) return '—';
-  return String(iso).slice(0, 19).replace('T', ' ');
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function stamp(status) {

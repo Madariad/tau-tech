@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { t } from '../i18n.js';
+import { t, tMap } from '../i18n.js';
 import { h, fmtHours, fmtDate, toast, renderTable } from '../ui.js';
 
 export async function renderImport(ctx) {
@@ -208,7 +208,7 @@ export async function renderImport(ctx) {
             columns: [
               { key: 'src_row', label: 'Стр.', align: 'right' },
               { key: 'semester', label: 'Сем.' },
-              { key: 'level', label: 'Уровень' },
+              { key: 'level', label: 'Уровень', render: (r) => tMap('levels', r.level) },
               { key: 'lang', label: 'Яз.' },
               { key: 'discipline', label: 'Дисциплина' },
               { key: 'group_code', label: 'Группа' },
@@ -225,7 +225,7 @@ export async function renderImport(ctx) {
         h(
           'div',
           { class: 'sheet-panel-title' },
-          h('span', null, `Предпросмотр: лист «${previewData.sheet}» (${previewData.format})`),
+          h('span', null, `Предпросмотр: лист «${previewData.sheet}» (${tMap('importFormats', previewData.format)})`),
           h('div', { class: 'filters-bar', style: { marginBottom: 0 } }, h('span', { class: 'small-caps' }, 'Лист:'), sheetSel)
         ),
         h(
@@ -282,7 +282,7 @@ export async function renderImport(ctx) {
           { key: 'created_at', label: 'Дата', render: (r) => fmtDate(r.created_at) },
           { key: 'file_name', label: 'Файл' },
           { key: 'sheet', label: 'Лист' },
-          { key: 'format', label: 'Формат' },
+          { key: 'format', label: 'Формат', render: (r) => tMap('importFormats', r.format) },
           { key: 'user_name', label: 'Пользователь', render: (r) => r.user_name || 'Система' },
           { key: 'rows_ok', label: 'Принято', align: 'right' },
           { key: 'rows_dup', label: 'Дубли', align: 'right' },
