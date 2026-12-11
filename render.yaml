@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ais-academic-load
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run seed:if-empty
+    startCommand: npm run start:render
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"

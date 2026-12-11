@@ -6,7 +6,9 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node --max-old-space-size=256 --max-semi-space-size=4 server/index.js",
+    "start:render": "node --max-old-space-size=256 --max-semi-space-size=4 scripts/seed.js --if-empty && node --max-old-space-size=256 --max-semi-space-size=4 server/index.js",
     "seed": "node --max-old-space-size=256 --max-semi-space-size=4 scripts/seed.js",
+    "seed:if-empty": "node --max-old-space-size=256 --max-semi-space-size=4 scripts/seed.js --if-empty",
     "test": "node --test --test-isolation=none --max-old-space-size=256 --max-semi-space-size=4 tests/norms.test.js tests/engine.test.js tests/import.test.js"
   },
   "dependencies": {
@@ -14,6 +16,6 @@
     "express": "^5.1.0"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.13.0"
   }
 }
